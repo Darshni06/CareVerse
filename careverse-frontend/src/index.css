@@ -1,0 +1,36 @@
+:root {
+  --ink: #0B1E2D;
+  --ink-2: #10283C;
+  --paper: #F5F7F6;
+  --signal: #2FB6A3;
+  --signal-glow: #8FE3D3;
+  --alert: #E85C4A;
+  --slate: #8CA3B5;
+
+  --font-display: 'Manrope', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root { min-height: 100vh; }
+
+a { color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--signal-glow);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
