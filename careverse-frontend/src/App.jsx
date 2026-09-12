@@ -117,7 +117,7 @@ const VIEWS = [
 export default function App() {
   const [session, setSession] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
-  const { vitals, source } = useVitals(session?.idToken)
+  const { vitals, source } = useVitals(session?.accessToken)
   const summary = useSummary(session?.accessToken)
 
   useEffect(() => {
