@@ -118,7 +118,7 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
   const { vitals, source } = useVitals(session?.idToken)
-  const summary = useSummary(session?.idToken)
+  const summary = useSummary(session?.accessToken)
 
   useEffect(() => {
     getCurrentSession()
