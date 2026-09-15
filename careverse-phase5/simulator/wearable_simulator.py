@@ -37,8 +37,8 @@ PUBLISH_INTERVAL_SECONDS = 5
 
 # Simple random-walk state so readings drift realistically instead of
 # jumping around independently each tick.
-state = {"hr": 82.0, "spo2": 97.0, "temp": 36.7}
 
+state = {"hr": 82.0, "spo2": 97.0, "temp": 36.7}
 
 def clamp(value, low, high):
     return max(low, min(high, value))

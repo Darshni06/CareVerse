@@ -1,16 +1,9 @@
-// CareVerse — Phase 7 update to the Phase 2 "careverse-api" Lambda
+// CareVerse — Phase 8 update to the careverse-api Lambda
 // Replace the contents of your existing careverse-api function with this file.
 //
-// New in this phase:
-//   - POST /seed now also writes a PROFILE item and two MEDICATION# items,
-//     not just TWIN#LATEST — so there's a real single-table item set to query.
-//   - New route: GET /patients/{patientId}/summary
-//     This is the actual "digital twin" query: ONE DynamoDB Query call using
-//     just the partition key (PK = PATIENT#<id>) returns every item type —
-//     profile, latest vitals, recent history, medication log, alert log —
-//     because they all share the same PK and differ only by SK prefix.
-//     That's the single-table design principle: model around the queries
-//     you need, not around separate relational tables.
+// Only change from Phase 7: the /summary response now includes the raw
+// "history" array (not just the derived trend string), because the Doctor
+// view needs actual points to plot a chart, not just a one-word summary.
 
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand, GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
@@ -103,7 +96,7 @@ async function getSummary(patientId) {
   const history = items
     .filter((i) => i.SK.startsWith("TIMESTAMP#"))
     .sort((a, b) => (a.SK < b.SK ? 1 : -1)) // newest first
-    .slice(0, 10);
+    .slice(0, 30);
   const medications = items
     .filter((i) => i.SK.startsWith("MEDICATION#"))
     .sort((a, b) => (a.SK < b.SK ? 1 : -1));
@@ -115,15 +108,13 @@ async function getSummary(patientId) {
     profile,
     twin,
     trend: computeTrend(history),
+    history: history.slice(0, 20).reverse(), // oldest -> newest, ready to plot
     recoveryDay: computeRecoveryDay(profile),
     medications,
     recentAlerts: alerts.slice(0, 5),
   });
 }
 
-// Compares the average heart rate of the most recent readings against the
-// previous batch to say whether things are trending toward or away from
-// the normal 60-100bpm range. Needs at least 4 history points to be meaningful.
 function computeTrend(history) {
   if (history.length < 4) return "insufficient-data";
 
