@@ -1,4 +1,27 @@
-const STATUS_COPY = {
+// CareVerse — UI fix to PatientView
+// Replace src/views/PatientView.jsx with this file.
+//
+// FIX: previously this only looked at `summary.trend` ("improving" /
+// "worsening" / "stable"), which meant a patient could see "going well"
+// at the exact moment the Doctor view showed risk: HIGH — because trend
+// is a slower-moving average while risk reflects the very latest reading.
+// Now risk is checked FIRST (it's the more urgent, current-moment signal),
+// and trend is only used to add nuance when risk is LOW.
+
+const RISK_STATUS = {
+  HIGH: {
+    headline: 'Your care team has been notified.',
+    detail: 'One or more recent readings were outside the usual range. Try to stay resting — someone may follow up with you shortly.',
+    tone: 'attention',
+  },
+  MEDIUM: {
+    headline: "We're keeping a closer eye on things right now.",
+    detail: 'A recent reading was a little outside your usual range. Nothing urgent, just worth noting.',
+    tone: 'watch',
+  },
+}
+
+const TREND_STATUS = {
   improving: {
     headline: 'Your recovery is going well.',
     detail: "Your readings have been getting steadier. Keep doing what you're doing.",
@@ -11,18 +34,27 @@ const STATUS_COPY = {
   },
   worsening: {
     headline: 'Your care team is keeping an extra eye on you.',
-    detail: "A few of your recent readings were outside the usual range. This has already been flagged to your doctor.",
-    tone: 'attention',
+    detail: 'A few of your recent readings have been trending the wrong way. This has already been flagged to your doctor.',
+    tone: 'watch',
   },
   'insufficient-data': {
     headline: 'Getting to know your patterns.',
-    detail: "We need a little more data before we can show a trend. Check back soon.",
+    detail: 'We need a little more data before we can show a trend. Check back soon.',
     tone: 'neutral',
   },
 }
 
+function resolveStatus(summary) {
+  const risk = summary?.twin?.risk
+  // Current risk takes priority — it's the most recent signal and should
+  // never be contradicted by a slower-moving multi-reading trend average.
+  if (risk === 'HIGH') return RISK_STATUS.HIGH
+  if (risk === 'MEDIUM') return RISK_STATUS.MEDIUM
+  return TREND_STATUS[summary?.trend] || TREND_STATUS['insufficient-data']
+}
+
 export default function PatientView({ summary, prefs, setFontSize, setContrast }) {
-  const status = STATUS_COPY[summary?.trend] || STATUS_COPY['insufficient-data']
+  const status = resolveStatus(summary)
   const medicationTaken = summary?.medications?.[0]?.taken
 
   return (
