@@ -1,36 +1,101 @@
 :root {
-  --ink: #0B1E2D;
-  --ink-2: #10283C;
-  --paper: #F5F7F6;
-  --signal: #2FB6A3;
-  --signal-glow: #8FE3D3;
-  --alert: #E85C4A;
-  --slate: #8CA3B5;
+  /* ========================================================================
+     Core UI Palette (60-30-10 Rule)
+     ======================================================================== */
+  --canvas: #FAF9F6;           /* Alabaster White (60% background canvas) */
+  --surface: #FFFFFF;          /* Pure White (30% cards, widgets, panels) */
+  --accent: #C5A059;           /* Champagne Gold (10% primary interactive accent) */
+  --accent-hover: #B38F46;
+  --accent-light: rgba(197, 160, 89, 0.12);
+  --accent-border: rgba(197, 160, 89, 0.35);
 
-  --font-display: 'Manrope', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Typography Colors */
+  --text-primary: #1C1B18;     /* Obsidian Black (headers, names, data values) */
+  --text-secondary: #605E59;   /* Warm Charcoal (timestamps, descriptions, labels) */
+  --mesh-border: #E6E4DF;      /* Warm Silver (digital twin mesh lines, hairlines) */
+
+  /* Status Mapping */
+  --status-critical: #C92A2A;  /* Deep Crimson (Critical/HIGH risk) */
+  --status-critical-bg: rgba(201, 42, 42, 0.07);
+  --status-critical-border: rgba(201, 42, 42, 0.28);
+
+  --status-warning: #D97706;   /* Rich Amber (Warning/MEDIUM risk) */
+  --status-warning-bg: rgba(217, 119, 6, 0.08);
+  --status-warning-border: rgba(217, 119, 6, 0.28);
+
+  --status-normal: #1E293B;    /* Deep Obsidian Slate (Normal/LOW risk/Nominal) */
+  --status-normal-bg: rgba(30, 41, 59, 0.06);
+  --status-normal-border: rgba(30, 41, 59, 0.2);
+
+  /* Typography Pairing */
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* 8px-based spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Border radius scale */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+
+  /* Elevation (Warm Silver subtle shadows) */
+  --shadow-sm: 0 1px 3px rgba(28, 27, 24, 0.04), 0 1px 2px rgba(28, 27, 24, 0.03);
+  --shadow-card: 0 4px 18px -2px rgba(28, 27, 24, 0.05), 0 2px 6px -1px rgba(28, 27, 24, 0.03);
+  --shadow-hover: 0 8px 24px -4px rgba(28, 27, 24, 0.08), 0 4px 10px -2px rgba(28, 27, 24, 0.04);
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
-html, body { margin: 0; padding: 0; }
+html, body {
+  margin: 0;
+  padding: 0;
+}
 
 body {
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--font-display);
+  background-color: var(--canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-#root { min-height: 100vh; }
+#root {
+  min-height: 100vh;
+}
 
-a { color: inherit; }
+a {
+  color: inherit;
+  text-decoration: none;
+}
 
 :focus-visible {
-  outline: 2px solid var(--signal-glow);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+.tabular-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
