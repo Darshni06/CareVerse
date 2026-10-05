@@ -29,7 +29,7 @@ const ROLE_META = {
 
 // Fetches the digital-twin summary — one Query, split into
 // profile / trend / history / medications / recent alerts by the Lambda.
-function useSummary(idToken) {
+function useSummary(accessToken) {
   const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -37,13 +37,13 @@ function useSummary(idToken) {
   useEffect(() => {
     let cancelled = false
     async function fetchSummary() {
-      if (!API_URL || !idToken) {
-        if (!idToken) setLoading(false)
+      if (!API_URL || !accessToken) {
+        if (!accessToken) setLoading(false)
         return
       }
       try {
         const res = await fetch(`${API_URL}/patients/P1024/summary`, {
-          headers: { Authorization: `Bearer ${idToken}` },
+          headers: { Authorization: `Bearer ${accessToken}` },
         })
         if (!res.ok) throw new Error(`API returned ${res.status}`)
         const data = await res.json()
@@ -61,7 +61,7 @@ function useSummary(idToken) {
     fetchSummary()
     const id = setInterval(fetchSummary, 15000)
     return () => { cancelled = true; clearInterval(id) }
-  }, [idToken])
+  }, [accessToken])
 
   return { summary, loading, error }
 }
