@@ -3,8 +3,95 @@ import {
   CheckIcon,
   ClockIcon,
   AlertTriangleIcon,
+  AlertCircleIcon,
   CheckCircle2Icon,
+  PhoneIcon,
 } from '../components/Icons'
+
+/**
+ * Role-Specific Element 1: Third-person plain-language status line
+ * Follows the same risk-first logic pattern as PatientView, rephrased in third person.
+ */
+function resolveThirdPersonStatus(summary) {
+  const risk = (summary?.twin?.risk || 'LOW').toUpperCase()
+
+  if (risk === 'HIGH') {
+    return {
+      headline: 'The care team has been alerted for the patient.',
+      detail: 'Recent digital twin readings were outside the baseline range. Please ensure the patient is resting and keep a line of communication open.',
+      tone: 'critical',
+      color: '#C92A2A',
+      Icon: AlertCircleIcon,
+    }
+  }
+
+  if (risk === 'MEDIUM') {
+    return {
+      headline: 'The patient is under closer observation today.',
+      detail: 'Recent telemetry drifted slightly outside usual parameters. Nothing urgent is indicated, but checking in on rest and hydration is recommended.',
+      tone: 'warning',
+      color: '#D97706',
+      Icon: AlertTriangleIcon,
+    }
+  }
+
+  const trend = summary?.trend
+  if (trend === 'worsening') {
+    return {
+      headline: 'The care team is monitoring subtle shifts in patient vitals.',
+      detail: 'A slight deviation from baseline has been registered by the twin. Clinicians have this note on file for follow-up.',
+      tone: 'warning',
+      color: '#D97706',
+      Icon: AlertTriangleIcon,
+    }
+  }
+
+  if (trend === 'improving' || trend === 'stable') {
+    return {
+      headline: 'The patient is recovering steadily today.',
+      detail: 'All vital signs and continuous digital twin telemetry remain stable and within expected normal parameters.',
+      tone: 'normal',
+      color: '#1E293B',
+      Icon: CheckCircle2Icon,
+    }
+  }
+
+  return {
+    headline: 'Establishing baseline telemetry for the patient.',
+    detail: 'Continuous twin monitoring is active. Long-term trends will calibrate as additional telemetry points are recorded.',
+    tone: 'normal',
+    color: '#1E293B',
+    Icon: CheckCircle2Icon,
+  }
+}
+
+/**
+ * Role-Specific Element 3: Medication streak computation (from end of medications array)
+ */
+function computeMedicationStreak(medications = []) {
+  if (!Array.isArray(medications) || medications.length === 0) return 0
+  let streak = 0
+  for (let i = medications.length - 1; i >= 0; i--) {
+    if (medications[i]?.taken) {
+      streak++
+    } else {
+      break
+    }
+  }
+  // Fallback for reverse-chronological order where today is at index 0
+  if (streak === 0) {
+    let streakFromStart = 0
+    for (let i = 0; i < medications.length; i++) {
+      if (medications[i]?.taken) {
+        streakFromStart++
+      } else {
+        break
+      }
+    }
+    if (streakFromStart > 0) return streakFromStart
+  }
+  return streak
+}
 
 export default function CaregiverView({ summary }) {
   const medicationTaken = summary?.medications?.[0]?.taken
@@ -12,7 +99,19 @@ export default function CaregiverView({ summary }) {
   const mostRecentAlert = summary?.recentAlerts?.[0]
   const completedCount = (medicationTaken ? 1 : 0) + (risk === 'LOW' ? 1 : 0)
 
-  // Determine risk alert colors
+  // 1. Third-person plain-language status line
+  const thirdPersonStatus = resolveThirdPersonStatus(summary)
+  const StatusIcon = thirdPersonStatus.Icon
+
+  // 2. Call care team condition: appears ONLY when twin.risk is MEDIUM or HIGH
+  const showCallCareTeam = risk === 'MEDIUM' || risk === 'HIGH'
+  const callCardTone = risk === 'HIGH' ? 'critical' : 'warning'
+  const callCardColor = risk === 'HIGH' ? '#C92A2A' : '#D97706'
+
+  // 3. Medication streak line
+  const medicationStreak = computeMedicationStreak(summary?.medications)
+
+  // Determine risk alert colors for bottom card
   const alertRisk = (mostRecentAlert?.risk || 'LOW').toUpperCase()
   let alertColor = '#1E293B'
   if (alertRisk === 'HIGH') alertColor = '#C92A2A'
@@ -20,7 +119,67 @@ export default function CaregiverView({ summary }) {
 
   return (
     <div className="caregiver-view">
-      {/* Daily Tasks Checklist Card */}
+      {/* Role-Specific Element 1: Third-Person Plain-Language Status Card */}
+      <section className={`caregiver-third-person-card status-${thirdPersonStatus.tone}`} aria-live="polite">
+        <div className="caregiver-third-person-header">
+          <div
+            className="caregiver-status-icon-box"
+            style={{ borderColor: thirdPersonStatus.color, color: thirdPersonStatus.color }}
+          >
+            <StatusIcon size={20} color={thirdPersonStatus.color} />
+          </div>
+          <span
+            className="caregiver-status-pill"
+            style={{ borderColor: thirdPersonStatus.color, color: thirdPersonStatus.color }}
+          >
+            Patient Status Brief
+          </span>
+        </div>
+        <h3 className="caregiver-third-person-headline">{thirdPersonStatus.headline}</h3>
+        <p className="caregiver-third-person-detail">{thirdPersonStatus.detail}</p>
+      </section>
+
+      {/* Role-Specific Element 2: 'Call Care Team' Action Card (appears ONLY on MEDIUM or HIGH risk) */}
+      {showCallCareTeam && (
+        <section
+          className={`caregiver-call-action-card tone-${callCardTone}`}
+          style={{ borderColor: callCardColor }}
+          aria-label="Care team contact action"
+        >
+          <div className="call-action-body">
+            <div
+              className="call-action-icon-circle"
+              style={{ backgroundColor: callCardColor }}
+            >
+              <PhoneIcon size={18} color="#FFFFFF" />
+            </div>
+            <div className="call-action-text-block">
+              <h4 className="call-action-title" style={{ color: callCardColor }}>
+                {risk === 'HIGH' ? 'Immediate Care Team Coordination' : 'Attending Physician Check-In'}
+              </h4>
+              <p className="call-action-description">
+                {risk === 'HIGH'
+                  ? 'Digital twin registered elevated clinical risk. Contact the on-call physician line to verify patient status.'
+                  : 'Digital twin registered moderate physiological variance. Routine nursing support line is open.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="call-care-team-btn"
+            style={{ backgroundColor: callCardColor }}
+            onClick={(e) => {
+              e.currentTarget.classList.add('btn-pressed')
+              setTimeout(() => e.currentTarget.classList.remove('btn-pressed'), 300)
+            }}
+          >
+            <PhoneIcon size={15} color="#FFFFFF" />
+            <span>Call Care Team</span>
+          </button>
+        </section>
+      )}
+
+      {/* Daily Tasks Checklist Card with Role-Specific Element 3: Medication Streak */}
       <section className="checklist-card" aria-label="Today's caregiver action items">
         <div className="checklist-card-header">
           <div>
@@ -30,6 +189,12 @@ export default function CaregiverView({ summary }) {
           <span className={`checklist-progress-pill ${completedCount === 2 ? 'all-done' : 'partial'}`}>
             <span className="tabular-num">{completedCount}/2 Completed</span>
           </span>
+        </div>
+
+        {/* Role-Specific Element 3: Medication streak line */}
+        <div className="caregiver-streak-bar">
+          <CheckIcon size={14} color="#1E293B" />
+          <span>Medication confirmed {medicationStreak} {medicationStreak === 1 ? 'day' : 'days'} running</span>
         </div>
 
         <div className="checklist-items-stack" role="list">

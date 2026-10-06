@@ -69,16 +69,82 @@ const TREND_STATUS = {
 
 function resolveStatus(summary) {
   const risk = summary?.twin?.risk
-  // Current risk takes priority over slower multi-reading trend averages
   if (risk === 'HIGH') return RISK_STATUS.HIGH
   if (risk === 'MEDIUM') return RISK_STATUS.MEDIUM
   return TREND_STATUS[summary?.trend] || TREND_STATUS['insufficient-data']
+}
+
+/**
+ * Element 2: Single contextual care tip chosen by a switch on twin.risk
+ */
+function getContextualCareTip(risk) {
+  const normalized = (risk || 'LOW').toUpperCase()
+  switch (normalized) {
+    case 'HIGH':
+      return {
+        text: 'Please rest and keep your phone nearby',
+        tone: 'critical',
+        color: '#C92A2A',
+      }
+    case 'MEDIUM':
+      return {
+        text: 'Take it easy and stay hydrated',
+        tone: 'warning',
+        color: '#D97706',
+      }
+    case 'LOW':
+    default:
+      return {
+        text: 'Keep up your normal routine',
+        tone: 'normal',
+        color: '#1E293B',
+      }
+  }
+}
+
+/**
+ * Element 3: Compute count of consecutive taken: true entries from the end of the medications array
+ */
+function computeMedicationStreak(medications = []) {
+  if (!Array.isArray(medications) || medications.length === 0) return 0
+  let streak = 0
+  for (let i = medications.length - 1; i >= 0; i--) {
+    if (medications[i]?.taken) {
+      streak++
+    } else {
+      break
+    }
+  }
+  // Fallback for reverse-chronological order where today is at index 0
+  if (streak === 0) {
+    let streakFromStart = 0
+    for (let i = 0; i < medications.length; i++) {
+      if (medications[i]?.taken) {
+        streakFromStart++
+      } else {
+        break
+      }
+    }
+    if (streakFromStart > 0) return streakFromStart
+  }
+  return streak
 }
 
 export default function PatientView({ summary, prefs, setFontSize, setContrast }) {
   const status = resolveStatus(summary)
   const medicationTaken = summary?.medications?.[0]?.taken
   const StatusIcon = status.Icon || ActivityIcon
+
+  // 1. Recovery progress bar calculation (against assumed 90-day total)
+  const recoveryDay = typeof summary?.recoveryDay === 'number' ? summary.recoveryDay : 0
+  const assumedTotalDays = 90
+  const recoveryProgressPercent = Math.min(100, Math.max(0, Math.round((recoveryDay / assumedTotalDays) * 100)))
+
+  // 2. Contextual care tip card
+  const careTip = getContextualCareTip(summary?.twin?.risk)
+
+  // 3. Medication streak line
+  const medicationStreak = computeMedicationStreak(summary?.medications)
 
   return (
     <div className="patient-view">
@@ -87,7 +153,29 @@ export default function PatientView({ summary, prefs, setFontSize, setContrast }
         <DigitalTwinVisualization summary={summary} />
       </section>
 
-      {/* Primary reassuring status card using the new status mapping */}
+      {/* Role-Specific Element 1: Recovery Progress Bar */}
+      <section className="recovery-progress-card" aria-label="Recovery Progress Tracker">
+        <div className="recovery-progress-header">
+          <span className="section-label-inline">Recovery Milestone</span>
+          <span className="recovery-progress-ratio">
+            <strong className="tabular-num">{recoveryDay}</strong> / {assumedTotalDays} Days ({recoveryProgressPercent}%)
+          </span>
+        </div>
+        <div
+          className="recovery-bar-track"
+          role="progressbar"
+          aria-valuenow={recoveryDay}
+          aria-valuemin={0}
+          aria-valuemax={assumedTotalDays}
+        >
+          <div className="recovery-bar-fill" style={{ width: `${recoveryProgressPercent}%` }} />
+        </div>
+        <p className="recovery-progress-label">
+          Day {recoveryDay} of your recovery journey
+        </p>
+      </section>
+
+      {/* Primary reassuring status card */}
       <section className={`patient-status-card status-${status.tone}`} aria-live="polite">
         <div className="patient-status-header">
           <div className="patient-status-icon-box" style={{ borderColor: status.color, color: status.color }}>
@@ -101,7 +189,18 @@ export default function PatientView({ summary, prefs, setFontSize, setContrast }
         <p className="patient-status-detail">{status.detail}</p>
       </section>
 
-      {/* Simple, reassuring summary cards */}
+      {/* Role-Specific Element 2: Contextual Care Tip Card */}
+      <section className="care-tip-card" aria-label="Contextual Care Tip">
+        <div className="care-tip-badge">
+          <span className="section-label-inline">Care Team Recommendation</span>
+          <span className="care-tip-pill" style={{ borderColor: careTip.color, color: careTip.color }}>
+            Active Advisory
+          </span>
+        </div>
+        <p className="care-tip-text">“{careTip.text}”</p>
+      </section>
+
+      {/* Simple, reassuring summary cards with Role-Specific Element 3: Streak Line */}
       <div className="patient-simple-row">
         <div className="patient-simple-item">
           <div className="patient-item-header">
@@ -122,6 +221,12 @@ export default function PatientView({ summary, prefs, setFontSize, setContrast }
                 </>
               )}
             </span>
+
+            {/* Element 3: Medication Streak Line */}
+            <div className="patient-streak-line">
+              <CheckIcon size={13} color="#1E293B" />
+              <span>{medicationStreak} {medicationStreak === 1 ? 'day' : 'days'} of consistent medication</span>
+            </div>
           </div>
         </div>
 
@@ -140,6 +245,7 @@ export default function PatientView({ summary, prefs, setFontSize, setContrast }
                 '—'
               )}
             </span>
+            <span className="patient-sub-metric">Target: 90 days total observation</span>
           </div>
         </div>
       </div>

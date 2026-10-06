@@ -84,6 +84,42 @@ export default function DoctorView({ summary }) {
     RiskIcon = AlertTriangleIcon
   }
 
+  // Role-Specific Element 1: Vitals statistics across history array (min/max/avg)
+  const hrVals = rawHistory.map((h) => h.heartRate).filter((v) => typeof v === 'number' && !isNaN(v))
+  const spo2Vals = rawHistory.map((h) => h.spo2).filter((v) => typeof v === 'number' && !isNaN(v))
+  const minHR = hrVals.length ? Math.min(...hrVals) : null
+  const maxHR = hrVals.length ? Math.max(...hrVals) : null
+  const avgHR = hrVals.length ? Math.round(hrVals.reduce((a, b) => a + b, 0) / hrVals.length) : null
+
+  const minSpo2 = spo2Vals.length ? Math.min(...spo2Vals) : null
+  const maxSpo2 = spo2Vals.length ? Math.max(...spo2Vals) : null
+  const avgSpo2 = spo2Vals.length ? Math.round(spo2Vals.reduce((a, b) => a + b, 0) / spo2Vals.length) : null
+
+  // Role-Specific Element 2: Risk distribution across history[].risk
+  let lowRiskCount = 0
+  let medRiskCount = 0
+  let highRiskCount = 0
+  rawHistory.forEach((h) => {
+    const r = (h.risk || (h.heartRate > 100 || h.spo2 < 90 ? 'HIGH' : h.heartRate > 90 || h.spo2 < 95 ? 'MEDIUM' : 'LOW')).toUpperCase()
+    if (r === 'HIGH') highRiskCount++
+    else if (r === 'MEDIUM') medRiskCount++
+    else lowRiskCount++
+  })
+  const totalRiskPoints = lowRiskCount + medRiskCount + highRiskCount || (rawHistory.length ? rawHistory.length : 1)
+  const lowRiskPct = Math.round((lowRiskCount / totalRiskPoints) * 100)
+  const medRiskPct = Math.round((medRiskCount / totalRiskPoints) * 100)
+  const highRiskPct = Math.max(0, 100 - lowRiskPct - medRiskPct)
+
+  // Role-Specific Element 3: Medication adherence percentage across full medications array
+  const medicationsList = summary?.medications || []
+  const totalMeds = medicationsList.length
+  const takenMeds = medicationsList.filter((m) => m.taken).length
+  const adherencePct = totalMeds > 0 ? Math.round((takenMeds / totalMeds) * 100) : 0
+
+  // Role-Specific Element 4: Clinical Info
+  const condition = summary?.profile?.condition || 'Post-viral recovery'
+  const admissionDate = summary?.profile?.admissionDate || '2026-08-10'
+
   // Skip intermediate labels on x-axis
   const tickInterval = chartData.length > 7 ? Math.ceil(chartData.length / 6) : 0
 
@@ -92,6 +128,24 @@ export default function DoctorView({ summary }) {
       {/* Visual Centerpiece: Digital Twin Holographic Radial Panel */}
       <section className="twin-hero-panel" aria-label="Digital Twin Telemetry Centerpiece">
         <DigitalTwinVisualization summary={summary} />
+      </section>
+
+      {/* Role-Specific Element 4: Patient Clinical Info Card */}
+      <section className="doctor-clinical-info-card" aria-label="Patient Clinical Profile">
+        <div className="clinical-info-header">
+          <span className="section-label-inline">Clinical Profile &amp; Admission</span>
+          <span className="clinical-patient-id">{summary?.profile?.patientId || 'P1024'}</span>
+        </div>
+        <div className="clinical-info-grid">
+          <div className="clinical-info-item">
+            <span className="clinical-info-label">Diagnosed Condition</span>
+            <strong className="clinical-info-val">{condition}</strong>
+          </div>
+          <div className="clinical-info-item">
+            <span className="clinical-info-label">Admission Date</span>
+            <strong className="clinical-info-val tabular-num">{admissionDate}</strong>
+          </div>
+        </div>
       </section>
 
       {/* Clinical Telemetry Metric Cards */}
@@ -158,6 +212,86 @@ export default function DoctorView({ summary }) {
           </div>
         )}
       </div>
+
+      {/* Role-Specific Element 1: Vitals Statistics Card (Min/Max/Avg) */}
+      <section className="doctor-vitals-stat-card" aria-label="Aggregate Vitals Statistics">
+        <div className="vitals-stat-header">
+          <span className="section-label-inline">Telemetry Range Analytics (History Aggregate)</span>
+          <span className="vitals-sample-count">{rawHistory.length} readings</span>
+        </div>
+        <div className="vitals-stat-grid">
+          <div className="vitals-stat-col">
+            <span className="vitals-stat-metric">Heart Rate</span>
+            <div className="vitals-stat-values">
+              <span>Min <strong className="tabular-num">{minHR ?? '—'}</strong></span>
+              <span className="vitals-stat-sep">/</span>
+              <span>Avg <strong className="tabular-num">{avgHR ?? '—'}</strong></span>
+              <span className="vitals-stat-sep">/</span>
+              <span>Max <strong className="tabular-num">{maxHR ?? '—'}</strong></span>
+              <span className="vitals-stat-unit">bpm</span>
+            </div>
+          </div>
+          <div className="vitals-stat-col">
+            <span className="vitals-stat-metric">Oxygen Saturation (SpO₂)</span>
+            <div className="vitals-stat-values">
+              <span>Min <strong className="tabular-num">{minSpo2 ?? '—'}</strong></span>
+              <span className="vitals-stat-sep">/</span>
+              <span>Avg <strong className="tabular-num">{avgSpo2 ?? '—'}</strong></span>
+              <span className="vitals-stat-sep">/</span>
+              <span>Max <strong className="tabular-num">{maxSpo2 ?? '—'}</strong></span>
+              <span className="vitals-stat-unit">%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Role-Specific Element 2: Risk Distribution Mini-Bar */}
+      <section className="doctor-risk-distribution-card" aria-label="Historical Risk Distribution">
+        <div className="risk-dist-header">
+          <span className="section-label-inline">Risk Profile Distribution (History Stream)</span>
+          <div className="risk-dist-legend">
+            <span className="risk-legend-item">
+              <span className="legend-dot" style={{ backgroundColor: '#1E293B' }} />
+              <span>Low: {lowRiskPct}%</span>
+            </span>
+            <span className="risk-legend-item">
+              <span className="legend-dot" style={{ backgroundColor: '#D97706' }} />
+              <span>Med: {medRiskPct}%</span>
+            </span>
+            <span className="risk-legend-item">
+              <span className="legend-dot" style={{ backgroundColor: '#C92A2A' }} />
+              <span>High: {highRiskPct}%</span>
+            </span>
+          </div>
+        </div>
+        <div
+          className="risk-stacked-bar"
+          role="progressbar"
+          aria-label={`Risk Distribution: ${lowRiskPct}% Low, ${medRiskPct}% Medium, ${highRiskPct}% High`}
+        >
+          {lowRiskPct > 0 && (
+            <div
+              className="risk-segment-low"
+              style={{ width: `${lowRiskPct}%` }}
+              title={`Low Risk: ${lowRiskPct}%`}
+            />
+          )}
+          {medRiskPct > 0 && (
+            <div
+              className="risk-segment-med"
+              style={{ width: `${medRiskPct}%` }}
+              title={`Medium Risk: ${medRiskPct}%`}
+            />
+          )}
+          {highRiskPct > 0 && (
+            <div
+              className="risk-segment-high"
+              style={{ width: `${highRiskPct}%` }}
+              title={`High Risk: ${highRiskPct}%`}
+            />
+          )}
+        </div>
+      </section>
 
       {/* Telemetry Chart Card: Obsidian Black & Champagne Gold lines */}
       <div className="chart-card">
@@ -294,13 +428,24 @@ export default function DoctorView({ summary }) {
 
         <div className="list-card">
           <div className="list-card-header">
-            <span className="section-label-inline">Medication Schedule</span>
-            <span className="list-count-badge">{summary?.medications?.length || 0} records</span>
+            <div className="med-header-left">
+              <span className="section-label-inline">Medication Schedule</span>
+              <span className="list-count-badge">{totalMeds} records</span>
+            </div>
+
+            {/* Role-Specific Element 3: Medication Adherence Percentage Indicator */}
+            <div className="adherence-gauge-pill" title={`Adherence: ${adherencePct}% (${takenMeds}/${totalMeds} taken)`}>
+              <span className="adherence-label">Adherence</span>
+              <div className="adherence-bar-mini">
+                <div className="adherence-bar-fill" style={{ width: `${adherencePct}%` }} />
+              </div>
+              <strong className="adherence-value tabular-num">{adherencePct}%</strong>
+            </div>
           </div>
 
-          {summary?.medications?.length ? (
+          {medicationsList.length ? (
             <div className="med-list-container">
-              {summary.medications.map((m) => (
+              {medicationsList.map((m) => (
                 <div className="med-row" key={m.SK}>
                   <span className="med-date">{m.date}</span>
                   <span className="med-name">{m.medication}</span>
