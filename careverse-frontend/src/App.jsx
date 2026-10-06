@@ -59,7 +59,7 @@ function useSummary(accessToken) {
       }
     }
     fetchSummary()
-    const id = setInterval(fetchSummary, 15000)
+    const id = setInterval(fetchSummary, 4000)
     return () => { cancelled = true; clearInterval(id) }
   }, [accessToken])
 
